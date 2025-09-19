@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Noto Sans, "Apple Color Emoji", "Segoe UI Emoji";
+}
+body {
+  margin: 0;
+}
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.toolbar .left {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.toolbar .right {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.counter, .timer {
+  font-variant-numeric: tabular-nums;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  background: color-mix(in lab, canvasText 10%, canvas 90%);
+}
+
+.board { margin: 1rem auto; }
+
+.cell {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in lab, canvasText 15%, canvas 85%);
+  border: 1px solid color-mix(in lab, canvasText 20%, canvas 80%);
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 18px;
+}
+.cell.revealed {
+  background: color-mix(in lab, canvasText 5%, canvas 95%);
+}
+.cell.mine.revealed {
+  background: #ffebee;
+  border-color: #ffcdd2;
+}
+.cell:disabled {
+  opacity: 0.8;
+  cursor: default;
+}
+
+.status { text-align: center; min-height: 1.5rem; margin-top: 0.5rem; }
