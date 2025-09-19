@@ -23,6 +23,12 @@ body {
   gap: 0.75rem;
   align-items: center;
 }
+.toolbar input[type="text"] {
+  border-radius: 6px;
+  border: 1px solid color-mix(in lab, canvasText 20%, canvas 80%);
+  background: color-mix(in lab, canvasText 5%, canvas 95%);
+  color: inherit;
+}
 .toolbar .right {
   display: flex;
   gap: 1rem;
@@ -63,3 +69,7 @@ body {
 }
 
 .status { text-align: center; min-height: 1.5rem; margin-top: 0.5rem; }
+
+.scoreboard ol {
+  margin: 0.25rem 0 0 1.25rem;
+}

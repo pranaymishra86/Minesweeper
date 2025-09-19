@@ -8,6 +8,7 @@ import {
   countRevealed,
   revealAllMines,
 } from './game/minesweeper'
+import { computeScore } from './game/minesweeper'
 
 const PRESETS = {
   beginner: { rows: 9, cols: 9, mines: 10 },
@@ -23,6 +24,9 @@ function App() {
   const [status, setStatus] = useState('idle') // idle | playing | won | lost
   const [seconds, setSeconds] = useState(0)
   const timerRef = useRef(null)
+  const [playerName, setPlayerName] = useState(() => localStorage.getItem('playerName') || '')
+  const [lastScore, setLastScore] = useState(null)
+  const [leaderboard, setLeaderboard] = useState([])
 
   useEffect(() => {
     // Reset when difficulty changes
@@ -31,6 +35,7 @@ function App() {
     setStatus('idle')
     setSeconds(0)
     setMinesLeft(mines)
+    setLastScore(null)
   }, [difficulty])
 
   const [minesLeft, setMinesLeft] = useState(mines)
@@ -65,12 +70,18 @@ function App() {
     if (exploded) {
       setStatus('lost')
       setBoard(structuredClone(revealAllMines(next)))
+      const score = computeScore({ bombsLeft: minesLeft, seconds, won: false })
+      setLastScore(score)
+      submitScore(score, 'lost')
       return
     }
 
     const shown = countRevealed(next)
     if (shown === unrevealedSafe) {
       setStatus('won')
+      const score = computeScore({ bombsLeft: minesLeft, seconds, won: true })
+      setLastScore(score)
+      submitScore(score, 'won')
     }
   }
 
@@ -90,11 +101,69 @@ function App() {
     setStatus('idle')
     setSeconds(0)
     setMinesLeft(mines)
+    setLastScore(null)
+  }
+
+  // Persist player name
+  useEffect(() => {
+    if (playerName) localStorage.setItem('playerName', playerName)
+  }, [playerName])
+
+  // Fetch top 5 leaderboard for current difficulty
+  useEffect(() => {
+    let ignore = false
+    ;(async () => {
+      try {
+        const res = await fetch(`/api/leaderboard?difficulty=${difficulty}`)
+        if (!res.ok) throw new Error('failed')
+        const data = await res.json()
+        if (!ignore) setLeaderboard(data?.top || [])
+      } catch {
+        // If API not configured, show empty leaderboard gracefully
+        if (!ignore) setLeaderboard([])
+      }
+    })()
+    return () => { ignore = true }
+  }, [difficulty, status])
+
+  async function submitScore(score, outcome) {
+    if (!playerName) return
+    try {
+      await fetch('/api/leaderboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: playerName,
+          score,
+          seconds,
+          bombsLeft: minesLeft,
+          outcome,
+          difficulty,
+          when: new Date().toISOString(),
+        })
+      })
+      // refetch to update list
+      const res = await fetch(`/api/leaderboard?difficulty=${difficulty}`)
+      if (res.ok) {
+        const data = await res.json()
+        setLeaderboard(data?.top || [])
+      }
+    } catch {
+      // ignore failures when no backend is configured
+    }
   }
 
   return (
     <div className="app">
       <header className="toolbar">
+          <input
+            type="text"
+            placeholder="Your name"
+            value={playerName}
+            onChange={(e) => setPlayerName(e.target.value)}
+            maxLength={20}
+            style={{ padding: '0.4rem 0.6rem' }}
+          />
         <div className="left">
           <label>
             Difficulty:{' '}
@@ -126,6 +195,29 @@ function App() {
         <div className="status" role="status" aria-live="polite">
           {status === 'won' && 'You win!'}
           {status === 'lost' && 'Boom! You lost.'}
+        <section className="scoreboard" style={{maxWidth: 480, margin: '1rem auto'}}>
+          {lastScore !== null && (
+            <div className="last-score" style={{marginBottom: '0.5rem'}}>
+              Your score: <strong>{lastScore}</strong>
+            </div>
+          )}
+          <h3 style={{margin: '0.5rem 0'}}>Top 5 — {difficulty}</h3>
+          {leaderboard.length === 0 ? (
+            <div style={{opacity: 0.8}}>No leaderboard yet.</div>
+          ) : (
+            <ol>
+              {leaderboard.map((entry, idx) => (
+                <li key={entry.id || idx}>
+                  <strong>{entry.name}</strong> — {entry.score} pts
+                  <span style={{opacity: 0.7}}> · {entry.seconds}s · {entry.bombsLeft} bombs</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {!playerName && (
+            <div style={{opacity: 0.8, marginTop: '0.25rem'}}>Enter your name to submit scores.</div>
+          )}
+        </section>
         </div>
       </main>
     </div>

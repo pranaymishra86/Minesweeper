@@ -135,3 +135,14 @@ export function revealAllMines(board) {
   }
   return board
 }
+
+// Simple scoring based on bombs left and time taken
+// Higher bombsLeft and lower seconds yield a higher score.
+// A small win bonus is added when the player wins.
+export function computeScore({ bombsLeft, seconds, won }) {
+  const base = bombsLeft * 1000
+  const timePenalty = seconds * 15
+  const winBonus = won ? 3000 : 0
+  const score = Math.max(0, base + winBonus - timePenalty)
+  return Math.round(score)
+}
