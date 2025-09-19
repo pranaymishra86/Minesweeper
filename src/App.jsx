@@ -34,7 +34,7 @@ function App() {
     setBoard(makeBoard(rows, cols, mines))
     setStatus('idle')
     setSeconds(0)
-    setMinesLeft(mines)
+  setMinesLeft(PRESETS[difficulty].mines)
     setLastScore(null)
   }, [difficulty])
 
@@ -70,7 +70,7 @@ function App() {
     if (exploded) {
       setStatus('lost')
       setBoard(structuredClone(revealAllMines(next)))
-      const score = computeScore({ bombsLeft: minesLeft, seconds, won: false })
+  const score = computeScore({ bombsLeft: minesLeft, seconds, won: false, totalMines: PRESETS[difficulty].mines })
       setLastScore(score)
       submitScore(score, 'lost')
       return
@@ -79,7 +79,7 @@ function App() {
     const shown = countRevealed(next)
     if (shown === unrevealedSafe) {
       setStatus('won')
-      const score = computeScore({ bombsLeft: minesLeft, seconds, won: true })
+  const score = computeScore({ bombsLeft: minesLeft, seconds, won: true, totalMines: PRESETS[difficulty].mines })
       setLastScore(score)
       submitScore(score, 'won')
     }
